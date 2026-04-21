@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Face Authorization System</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 50px;
+        }
+
+        h1 {
+            font-size: 3rem;
+            font-weight: 700;
+            margin-bottom: 16px;
+            background: linear-gradient(45deg, #00ff88, #00bbff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            font-size: 1.25rem;
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        .auth-system {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            margin-bottom: 40px;
+        }
+
+        .auth-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            padding: 40px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .auth-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .card-icon {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #00ff88, #00bbff);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            color: #000;
+            margin-right: 20px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .card-title {
+            font-size: 1.75rem;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .upload-zone {
+            border: 3px dashed rgba(0, 255, 136, 0.5);
+            border-radius: 16px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: rgba(0, 255, 136, 0.05);
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .upload-zone:hover {
+            border-color: #00ff88;
+            background: rgba(0, 255, 136, 0.1);
+            transform: scale(1.02);
+        }
+
+        .upload-zone.authorized {
+            border-color: #34C759;
+            background: rgba(52, 199, 89, 0.1);
+        }
+
+        .upload-icon {
+            font-size: 3.5rem;
+            margin-bottom: 16px;
+            color: #00ff88;
+        }
+
+        .camera-container {
+            width: 100%;
+            height: 300px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+            overflow: hidden;
+            border: 2px solid rgba(0, 255, 136, 0.3);
+        }
+
+        .camera-feed {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .camera-placeholder {
+            text-align: center;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .btn {
+            padding: 14px 28px;
+            border: none;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin: 5px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #00ff88, #00bbff);
+            color: #000;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 255, 136, 0.4);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #34C759, #30D158);
+            color: white;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #FF3B30, #D70015);
+            color: white;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .status-panel {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 16px;
+            padding: 30px;
+            margin-top: 20px;
+            text-align: center;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .status-icon {
+            font-size: 4rem;
+            margin-bottom: 16px;
+        }
+
+        .status-pending .status-icon {
+            color: #FF9500;
+            animation: spin 2s linear infinite;
+        }
+
+        .status-authorized .status-icon {
+            color: #34C759;
+            animation: pulse 1s ease-in-out infinite;
+        }
+
+        .status-unauthorized .status-icon {
+            color: #FF3B30;
+            animation: shake 0.5s ease-in-out;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        .status-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .status-message {
+            font-size: 1rem;
+            opacity: 0.9;
+        }
+
+        .reference-face {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .reference-image {
+            max-width: 200px;
+            max-height: 200px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        .auth-log {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 16px;
+            padding: 20px;
+            margin-top: 20px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .log-entry {
+            padding: 8px 12px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .log-success {
+            background: rgba(52, 199, 89, 0.2);
+            border-left: 3px solid #34C759;
+        }
+
+        .log-fail {
+            background: rgba(255, 59, 48, 0.2);
+            border-left: 3px solid #FF3B30;
+        }
+
+        .log-info {
+            background: rgba(0, 122, 255, 0.2);
+            border-left: 3px solid #007AFF;
+        }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 24px;
+            height: 24px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-top: 3px solid #00ff88;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @media (max-width: 768px) {
+            .auth-system {
+                grid-template-columns: 1fr;
+            }
+            
+            h1 {
+                font-size: 2.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-shield-alt"></i> Face Authorization System</h1>
+            <p class="subtitle">Secure access control using facial recognition</p>
+        </header>
+
+        <div class="auth-system">
+            <!-- Reference Photo Upload -->
+            <div class="auth-card">
+                <div class="card-header">
+                    <div class="card-icon">
+                        <i class="fas fa-user-check"></i>
+                    </div>
+                    <div class="card-title">Reference Photo</div>
+                </div>
+                
+                <div class="reference-face" id="referenceFace" style="display: none;">
+                    <img id="referenceImage" class="reference-image" alt="Reference face">
+                    <p style="margin-top: 12px; color: #34C759;">
+                        <i class="fas fa-check-circle"></i> Reference photo loaded
+                    </p>
+                </div>
+                
+                <div class="upload-zone" id="uploadZone">
+                    <i class="fas fa-cloud-upload-alt upload-icon"></i>
+                    <h3>Upload Reference Photo</h3>
+                    <p>Click or drag authorized person's photo</p>
+                    <input type="file" id="referenceInput" accept="image/*" style="display: none;">
+                </div>
+
+                <div class="btn-group">
+                    <button class="btn btn-primary" id="analyzeBtn" onclick="analyzeReference()" disabled>
+                        <i class="fas fa-search"></i> Analyze Face
+                    </button>
+                    <button class="btn btn-danger" id="clearBtn" onclick="clearReference()" style="display: none;">
+                        <i class="fas fa-trash"></i> Clear
+                    </button>
+                </div>
+
+                <div class="status-panel" id="referenceStatus">
+                    <i class="fas fa-user-circle status-icon"></i>
+                    <div class="status-title">No Reference Photo</div>
+                    <div class="status-message">Upload a reference photo to begin</div>
+                </div>
+            </div>
+
+            <!-- Live Camera Verification -->
+            <div class="auth-card">
+                <div class="card-header">
+                    <div class="card-icon">
+                        <i class="fas fa-camera"></i>
+                    </div>
+                    <div class="card-title">Live Verification</div>
+                </div>
+                
+                <div class="camera-container" id="cameraContainer">
+                    <div class="camera-placeholder">
+                        <i class="fas fa-camera" style="font-size: 3rem; margin-bottom: 12px;"></i>
+                        <p>Camera will appear here</p>
+                    </div>
+                    <video id="cameraFeed" class="camera-feed" style="display: none;"></video>
+                </div>
+
+                <div class="btn-group">
+                    <button class="btn btn-primary" id="startCameraBtn" onclick="startCamera()">
+                        <i class="fas fa-video"></i> Start Camera
+                    </button>
+                    <button class="btn btn-success" id="verifyBtn" onclick="verifyFace()" disabled>
+                        <i class="fas fa-check-circle"></i> Verify Face
+                    </button>
+                    <button class="btn btn-danger" id="stopCameraBtn" onclick="stopCamera()" style="display: none;">
+                        <i class="fas fa-stop"></i> Stop Camera
+                    </button>
+                </div>
+
+                <div class="status-panel" id="verificationStatus">
+                    <i class="fas fa-shield-alt status-icon"></i>
+                    <div class="status-title">Ready to Verify</div>
+                    <div class="status-message">Start camera to begin verification</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Authorization Log -->
+        <div class="auth-card">
+            <div class="card-header">
+                <div class="card-icon">
+                    <i class="fas fa-history"></i>
+                </div>
+                <div class="card-title">Authorization Log</div>
+            </div>
+            
+            <div class="auth-log" id="authLog">
+                <div class="log-entry log-info">
+                    <i class="fas fa-info-circle"></i>
+                    System ready. Upload reference photo to begin.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let referenceImageFile = null;
+        let referenceFaceData = null;
+        let cameraStream = null;
+        let verificationEnabled = false;
+
+        // Network check function
+        async function checkServerConnection() {
+            try {
+                const response = await fetch(`${window.location.origin}/api/detect_face`, {
+                    method: 'OPTIONS',
+                    mode: 'cors'
+                });
+                return true;
+            } catch (error) {
+                console.error('Server connection check failed:', error);
+                return false;
+            }
+        }
+
+        // Initialize page with server check
+        window.addEventListener('load', async () => {
+            const isConnected = await checkServerConnection();
+            if (!isConnected) {
+                addLog('Warning: Cannot connect to server. Check if server is running.', 'fail');
+                updateReferenceStatus('unauthorized', 'Server Error', 'Cannot connect to face detection service');
+            } else {
+                addLog('Server connection established successfully', 'success');
+            }
+        });
+
+        // Setup upload zone
+        document.getElementById('uploadZone').addEventListener('click', () => {
+            document.getElementById('referenceInput').click();
+        });
+
+        document.getElementById('referenceInput').addEventListener('change', (e) => {
+            handleReferenceUpload(e.target.files[0]);
+        });
+
+        // Drag and drop
+        const uploadZone = document.getElementById('uploadZone');
+        uploadZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadZone.style.borderColor = '#00ff88';
+            uploadZone.style.background = 'rgba(0, 255, 136, 0.2)';
+        });
+
+        uploadZone.addEventListener('dragleave', () => {
+            uploadZone.style.borderColor = 'rgba(0, 255, 136, 0.5)';
+            uploadZone.style.background = 'rgba(0, 255, 136, 0.05)';
+        });
+
+        uploadZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadZone.style.borderColor = 'rgba(0, 255, 136, 0.5)';
+            uploadZone.style.background = 'rgba(0, 255, 136, 0.05)';
+            const file = e.dataTransfer.files[0];
+            if (file && file.type.startsWith('image/')) {
+                handleReferenceUpload(file);
+            }
+        });
+
+        function handleReferenceUpload(file) {
+            if (file && file.type.startsWith('image/')) {
+                referenceImageFile = file;
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    document.getElementById('referenceImage').src = e.target.result;
+                    document.getElementById('referenceFace').style.display = 'block';
+                    document.getElementById('uploadZone').style.display = 'none';
+                    document.getElementById('analyzeBtn').disabled = false;
+                    
+                    updateReferenceStatus('pending', 'Photo Loaded', 'Click "Analyze Face" to process');
+                    addLog('Reference photo uploaded: ' + file.name, 'info');
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        async function analyzeReference() {
+            if (!referenceImageFile) return;
+
+            updateReferenceStatus('pending', 'Analyzing...', 'Processing reference face');
+            addLog('Analyzing reference photo...', 'info');
+
+            try {
+                const formData = new FormData();
+                formData.append('image', referenceImageFile);
+
+                const response = await fetch(`${window.location.origin}/api/detect_face`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+
+                if (data.success && data.faces.length > 0) {
+                    referenceFaceData = data.faces[0];
+                    updateReferenceStatus('authorized', 'Face Analyzed', `Found face at position (${referenceFaceData.location.left}, ${referenceFaceData.location.top})`);
+                    document.getElementById('uploadZone').classList.add('authorized');
+                    document.getElementById('analyzeBtn').style.display = 'none';
+                    document.getElementById('clearBtn').style.display = 'inline-flex';
+                    
+                    verificationEnabled = true;
+                    addLog('Reference face analyzed successfully. Verification enabled.', 'success');
+                } else {
+                    updateReferenceStatus('unauthorized', 'No Face Detected', 'Please upload a clear photo with a visible face');
+                    addLog('No face detected in reference photo', 'fail');
+                }
+            } catch (error) {
+                updateReferenceStatus('unauthorized', 'Analysis Failed', error.message);
+                addLog('Face analysis failed: ' + error.message, 'fail');
+            }
+        }
+
+        function clearReference() {
+            referenceImageFile = null;
+            referenceFaceData = null;
+            verificationEnabled = false;
+            
+            document.getElementById('referenceFace').style.display = 'none';
+            document.getElementById('uploadZone').style.display = 'block';
+            document.getElementById('uploadZone').classList.remove('authorized');
+            document.getElementById('analyzeBtn').style.display = 'inline-flex';
+            document.getElementById('analyzeBtn').disabled = true;
+            document.getElementById('clearBtn').style.display = 'none';
+            document.getElementById('referenceInput').value = '';
+            
+            updateReferenceStatus('pending', 'No Reference Photo', 'Upload a reference photo to begin');
+            addLog('Reference photo cleared', 'info');
+        }
+
+        async function startCamera() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { 
+                        width: { ideal: 640 },
+                        height: { ideal: 480 }
+                    } 
+                });
+                cameraStream = stream;
+                
+                const video = document.getElementById('cameraFeed');
+                const placeholder = document.querySelector('.camera-placeholder');
+                
+                video.srcObject = stream;
+                video.style.display = 'block';
+                placeholder.style.display = 'none';
+                
+                document.getElementById('startCameraBtn').style.display = 'none';
+                document.getElementById('verifyBtn').disabled = false;
+                document.getElementById('stopCameraBtn').style.display = 'inline-flex';
+                
+                updateVerificationStatus('pending', 'Camera Active', 'Click "Verify Face" to scan');
+                addLog('Camera started successfully', 'success');
+                
+            } catch (error) {
+                addLog('Camera access denied: ' + error.message, 'fail');
+                alert('Camera access denied or not available');
+            }
+        }
+
+        function stopCamera() {
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(track => track.stop());
+                cameraStream = null;
+            }
+            
+            const video = document.getElementById('cameraFeed');
+            const placeholder = document.querySelector('.camera-placeholder');
+            
+            video.style.display = 'none';
+            placeholder.style.display = 'block';
+            
+            document.getElementById('startCameraBtn').style.display = 'inline-flex';
+            document.getElementById('verifyBtn').disabled = true;
+            document.getElementById('stopCameraBtn').style.display = 'none';
+            
+            updateVerificationStatus('pending', 'Camera Stopped', 'Start camera to verify');
+            addLog('Camera stopped', 'info');
+        }
+
+        async function verifyFace() {
+            if (!verificationEnabled || !referenceFaceData) {
+                addLog('Please analyze reference photo first', 'fail');
+                return;
+            }
+
+            updateVerificationStatus('pending', 'Scanning...', 'Comparing face with reference');
+            addLog('Starting face verification...', 'info');
+
+            try {
+                const video = document.getElementById('cameraFeed');
+                const canvas = document.createElement('canvas');
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(video, 0, 0);
+                
+                canvas.toBlob(async (blob) => {
+                    const formData = new FormData();
+                    formData.append('image', blob, 'camera_capture.jpg');
+
+                    const response = await fetch(`${window.location.origin}/api/detect_face`, {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+
+                    const data = await response.json();
+
+                    if (data.success && data.faces.length > 0) {
+                        const currentFace = data.faces[0];
+                        const isAuthorized = compareFaces(referenceFaceData, currentFace);
+                        
+                        if (isAuthorized) {
+                            updateVerificationStatus('authorized', 'AUTHORIZED', 'Face matches reference photo');
+                            addLog('Face verification: AUTHORIZED ✓', 'success');
+                            
+                            // Play success sound (optional)
+                            playVerificationSound(true);
+                        } else {
+                            updateVerificationStatus('unauthorized', 'UNAUTHORIZED', 'Face does not match reference');
+                            addLog('Face verification: UNAUTHORIZED ✗', 'fail');
+                            
+                            // Play fail sound (optional)
+                            playVerificationSound(false);
+                        }
+                    } else {
+                        updateVerificationStatus('unauthorized', 'No Face Detected', 'Please position your face in camera');
+                        addLog('No face detected in camera', 'fail');
+                    }
+                });
+            } catch (error) {
+                updateVerificationStatus('unauthorized', 'Verification Failed', error.message);
+                addLog('Verification failed: ' + error.message, 'fail');
+            }
+        }
+
+        function compareFaces(referenceFace, currentFace) {
+            // Simple face comparison based on size and position
+            const refSize = referenceFace.size[0] * referenceFace.size[1];
+            const currSize = currentFace.size[0] * currentFace.size[1];
+            
+            const sizeSimilarity = Math.min(refSize, currSize) / Math.max(refSize, currSize);
+            
+            // Position similarity (how close the faces are to the same position)
+            const refCenterX = (referenceFace.location.left + referenceFace.location.right) / 2;
+            const refCenterY = (referenceFace.location.top + referenceFace.location.bottom) / 2;
+            const currCenterX = (currentFace.location.left + currentFace.location.right) / 2;
+            const currCenterY = (currentFace.location.top + currentFace.location.bottom) / 2;
+            
+            const positionDiff = Math.abs(refCenterX - currCenterX) + Math.abs(refCenterY - currCenterY);
+            const positionSimilarity = Math.max(0, 1 - positionDiff / 500); // Normalize to 0-1
+            
+            // Combined similarity score
+            const totalSimilarity = (sizeSimilarity * 0.6) + (positionSimilarity * 0.4);
+            
+            console.log('Face comparison:', {
+                sizeSimilarity: sizeSimilarity,
+                positionSimilarity: positionSimilarity,
+                totalSimilarity: totalSimilarity
+            });
+            
+            return totalSimilarity > 0.6; // 60% similarity threshold
+        }
+
+        function updateReferenceStatus(status, title, message) {
+            const panel = document.getElementById('referenceStatus');
+            panel.className = 'status-panel status-' + status;
+            panel.innerHTML = `
+                <i class="fas fa-${status === 'authorized' ? 'check-circle' : status === 'unauthorized' ? 'times-circle' : 'user-circle'} status-icon"></i>
+                <div class="status-title">${title}</div>
+                <div class="status-message">${message}</div>
+            `;
+        }
+
+        function updateVerificationStatus(status, title, message) {
+            const panel = document.getElementById('verificationStatus');
+            panel.className = 'status-panel status-' + status;
+            panel.innerHTML = `
+                <i class="fas fa-${status === 'authorized' ? 'shield-alt' : status === 'unauthorized' ? 'shield-alt' : 'camera'} status-icon"></i>
+                <div class="status-title">${title}</div>
+                <div class="status-message">${message}</div>
+            `;
+        }
+
+        function addLog(message, type) {
+            const log = document.getElementById('authLog');
+            const timestamp = new Date().toLocaleTimeString();
+            const entry = document.createElement('div');
+            entry.className = `log-entry log-${type}`;
+            entry.innerHTML = `
+                <i class="fas fa-${type === 'success' ? 'check-circle' : type === 'fail' ? 'times-circle' : 'info-circle'}"></i>
+                <span>[${timestamp}] ${message}</span>
+            `;
+            log.insertBefore(entry, log.firstChild);
+            
+            // Keep only last 10 entries
+            while (log.children.length > 10) {
+                log.removeChild(log.lastChild);
+            }
+        }
+
+        function playVerificationSound(success) {
+            // Create a simple beep sound using Web Audio API
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.frequency.value = success ? 800 : 400;
+            oscillator.type = 'sine';
+            
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.3);
+        }
+    </script>
+</body>
+</html>

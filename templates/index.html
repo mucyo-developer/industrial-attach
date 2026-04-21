@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ollama Chat Bot</title>
+    <link rel="stylesheet" href="/static/style.css" />
+  </head>
+  <body>
+    <main class="app">
+      <header class="topbar">
+        <div class="brand">
+          <div class="title">Ollama Chat</div>
+          <div class="subtitle">Host: <code>{{ ollama_host }}</code></div>
+        </div>
+
+        <div class="controls">
+          <label class="label" for="model">Model</label>
+          <input id="model" class="input input-model" type="text" value="{{ default_model }}" />
+          <button id="resetBtn" class="btn btn-secondary" type="button">Clear</button>
+          <button id="verifyBtn" class="btn btn-primary" type="button">Verify Face</button>
+        </div>
+      </header>
+
+      <section class="panel">
+        <div id="chat" class="chat" aria-live="polite"></div>
+
+        <form id="chatForm" class="composer" autocomplete="off">
+          <div class="input-container">
+            <input
+              type="file"
+              id="photoUpload"
+              accept="image/*"
+              style="display: none;"
+            />
+            <button type="button" id="photoBtn" class="btn btn-secondary" title="Upload Photo">
+              📷
+            </button>
+            <textarea
+              id="message"
+              class="input input-textarea"
+              rows="2"
+              placeholder="Type a message... (Enter to send, Shift+Enter for new line)"
+              required
+            ></textarea>
+          </div>
+          <button id="sendBtn" class="btn" type="submit">Send</button>
+        </form>
+      </section>
+    </main>
+
+    <!-- Camera Modal for Face Verification -->
+    <div id="cameraModal" class="modal" style="display: none;">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>Face Verification</h3>
+          <button id="closeCamera" class="btn btn-secondary">&times;</button>
+        </div>
+        <div class="modal-body">
+          <video id="cameraVideo" autoplay></video>
+          <canvas id="cameraCanvas" style="display: none;"></canvas>
+          <div id="cameraStatus">Position your face in the camera...</div>
+        </div>
+        <div class="modal-footer">
+          <button id="captureBtn" class="btn btn-primary">Capture Face</button>
+          <button id="cancelBtn" class="btn btn-secondary">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const chatEl = document.getElementById("chat");
+      const formEl = document.getElementById("chatForm");
+      const messageEl = document.getElementById("message");
+      const modelEl = document.getElementById("model");
+      const resetBtn = document.getElementById("resetBtn");
+      const sendBtn = document.getElementById("sendBtn");
+      const photoBtn = document.getElementById("photoBtn");
+      const photoUpload = document.getElementById("photoUpload");
+      const verifyBtn = document.getElementById("verifyBtn");
+      const cameraModal = document.getElementById("cameraModal");
+      const cameraVideo = document.getElementById("cameraVideo");
+      const cameraCanvas = document.getElementById("cameraCanvas");
+      const cameraStatus = document.getElementById("cameraStatus");
+      let uploadedPhoto = null;
+      let cameraStream = null;
+      let storedFaceImage = null;
+
+      function appendMessage(role, content, imageUrl = null) {
+        const msg = document.createElement("div");
+        msg.className = "msg " + role;
+        
+        let bubbleContent = "<div class='role'>" + role + "</div>";
+        
+        if (imageUrl) {
+          bubbleContent += `<img src="${imageUrl}" alt="Uploaded image" style="max-width: 100%; border-radius: 8px; margin-bottom: 8px;">`;
+        }
+        
+        bubbleContent += "<div class='content'></div>";
+        
+        msg.innerHTML = "<div class='bubble'>" + bubbleContent + "</div>";
+        msg.querySelector(".content").textContent = content;
+        chatEl.appendChild(msg);
+        chatEl.scrollTop = chatEl.scrollHeight;
+      }
+
+      async function sendMessage(message) {
+        const model = modelEl.value.trim();
+        sendBtn.disabled = true;
+        
+        const formData = new FormData();
+        formData.append('message', message);
+        formData.append('model', model);
+        if (uploadedPhoto) {
+          formData.append('photo', uploadedPhoto);
+        }
+        
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          body: formData
+        });
+
+        const data = await res.json().catch(() => ({}));
+        sendBtn.disabled = false;
+        if (!res.ok) {
+          const err = data.error || ("Request failed with status " + res.status);
+          appendMessage("assistant", err);
+          return;
+        }
+
+        appendMessage("assistant", data.reply || "");
+        uploadedPhoto = null;
+        photoBtn.textContent = "📷";
+      }
+
+      formEl.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const message = messageEl.value.trim();
+        if (!message && !uploadedPhoto) return;
+
+        if (uploadedPhoto) {
+          const imageUrl = URL.createObjectURL(uploadedPhoto);
+          appendMessage("user", message || "📷 Image uploaded", imageUrl);
+        } else {
+          appendMessage("user", message);
+        }
+        
+        messageEl.value = "";
+        await sendMessage(message);
+        messageEl.focus();
+      });
+
+      photoBtn.addEventListener("click", () => {
+        photoUpload.click();
+      });
+
+      photoUpload.addEventListener("change", (e) => {
+        const file = e.target.files[0];
+        if (file && file.type.startsWith('image/')) {
+          uploadedPhoto = file;
+          storedFaceImage = file; // Store as reference face for verification
+          photoBtn.textContent = "✅";
+          photoBtn.style.backgroundColor = "#10b981";
+          appendMessage("user", "📷 Reference photo uploaded for face verification", URL.createObjectURL(file));
+          appendMessage("assistant", "Reference photo stored! Now click 'Verify Face' to compare with camera.");
+        } else {
+          uploadedPhoto = null;
+          storedFaceImage = null;
+          photoBtn.textContent = "📷";
+          photoBtn.style.backgroundColor = "";
+        }
+      });
+
+      messageEl.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          formEl.requestSubmit();
+        }
+      });
+
+      resetBtn.addEventListener("click", async () => {
+        await fetch("/api/reset", { method: "POST" }).catch(() => null);
+        chatEl.innerHTML = "";
+        messageEl.focus();
+      });
+
+      // Camera functionality for face verification
+      verifyBtn.addEventListener("click", async () => {
+        if (!storedFaceImage) {
+          appendMessage("assistant", "Please upload a reference photo first, then click Verify Face to compare with camera.\n\n💡 **Alternative**: Upload two photos and type 'Compare these faces' to verify identity.");
+          return;
+        }
+        
+        await startCamera();
+      });
+
+      async function startCamera() {
+        try {
+          // Check if camera is available
+          const devices = await navigator.mediaDevices.enumerateDevices();
+          const cameras = devices.filter(device => device.kind === 'videoinput');
+          
+          if (cameras.length === 0) {
+            appendMessage("assistant", "❌ No camera detected. Please upload photos for face verification instead.");
+            return;
+          }
+          
+          // Request camera access with specific constraints
+          cameraStream = await navigator.mediaDevices.getUserMedia({ 
+            video: { 
+              width: { ideal: 640 },
+              height: { ideal: 480 },
+              facingMode: "user"
+            } 
+          });
+          
+          cameraVideo.srcObject = cameraStream;
+          cameraModal.style.display = "flex";
+          cameraStatus.textContent = "Position your face in the camera and click Capture...";
+          
+        } catch (err) {
+          console.error("Camera error:", err);
+          
+          let errorMessage = "📷 Camera access issue. ";
+          
+          if (err.name === 'NotAllowedError') {
+            errorMessage += "Please:\n1. Click the lock icon (🔒) in your browser address bar\n2. Set Camera to 'Allow'\n3. Refresh the page\n\nAlternatively, upload two photos for face comparison.";
+          } else if (err.name === 'NotFoundError') {
+            errorMessage += "No camera found. Please upload photos for face verification instead.";
+          } else if (err.name === 'NotSupportedError') {
+            errorMessage += "Camera not supported by this browser. Try uploading photos instead.";
+          } else {
+            errorMessage += "Error: " + err.message + "\n\nPlease upload photos for face verification instead.";
+          }
+          
+          appendMessage("assistant", errorMessage + "\n\n💡 **Alternative Method**: Upload two photos and type 'Compare these faces' to verify identity.");
+        }
+      }
+
+      function stopCamera() {
+        if (cameraStream) {
+          cameraStream.getTracks().forEach(track => track.stop());
+          cameraStream = null;
+        }
+        cameraModal.style.display = "none";
+      }
+
+      document.getElementById("closeCamera").addEventListener("click", stopCamera);
+      document.getElementById("cancelBtn").addEventListener("click", stopCamera);
+
+      document.getElementById("captureBtn").addEventListener("click", async () => {
+        const context = cameraCanvas.getContext("2d");
+        cameraCanvas.width = cameraVideo.videoWidth;
+        cameraCanvas.height = cameraVideo.videoHeight;
+        
+        // Draw current frame
+        context.drawImage(cameraVideo, 0, 0);
+        
+        // Get face detection to crop only face region
+        try {
+          const response = await fetch("/api/detect_face", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              "image_data": cameraCanvas.toDataURL("image/jpeg", 0.8)
+            })
+          });
+          
+          const result = await response.json();
+          
+          if (result.success && result.faces && result.faces.length > 0) {
+            // Crop to first detected face region
+            const face = result.faces[0];
+            const { top, right, bottom, left } = face.location;
+            
+            // Create a new canvas for face-only image
+            const faceCanvas = document.createElement("canvas");
+            faceCanvas.width = right - left;
+            faceCanvas.height = bottom - top;
+            const faceContext = faceCanvas.getContext("2d");
+            
+            // Draw only the face region
+            faceContext.drawImage(
+              cameraCanvas, 
+              left, top, right - left, bottom - top
+            );
+            
+            // Convert face-only canvas to blob
+            faceCanvas.toBlob(async (blob) => {
+              const capturedFile = new File([blob], "captured_face.jpg", { type: "image/jpeg" });
+              
+              // Show processing status
+              cameraStatus.textContent = "Face detected and cropped! Processing comparison...";
+              
+              // Send both stored and captured face images for comparison
+              const formData = new FormData();
+              formData.append('message', 'Compare these two faces and tell me if they are the same person');
+              formData.append('model', modelEl.value.trim());
+              
+              // Add stored face image
+              if (storedFaceImage) {
+                formData.append('photo1', storedFaceImage);
+              }
+              
+              // Add captured face-only image
+              formData.append('photo2', capturedFile);
+              
+              try {
+                const response = await fetch("/api/compare_faces", {
+                  method: "POST",
+                  body: formData
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                  appendMessage("assistant", result.reply || "Face comparison completed.");
+                  if (result.same_person !== undefined) {
+                    const resultText = result.same_person ? 
+                      "✅ **FACE VERIFIED**: Same person detected!" : 
+                      "❌ **FACE NOT VERIFIED**: Different person detected.";
+                    appendMessage("assistant", resultText);
+                  }
+                } else {
+                  appendMessage("assistant", result.error || "Face comparison failed.");
+                }
+              } catch (error) {
+                appendMessage("assistant", "Error during face comparison: " + error.message);
+              }
+              
+              stopCamera();
+            }, "image/jpeg");
+          } else {
+            cameraStatus.textContent = "No face detected. Please position your face clearly.";
+          }
+        } catch (error) {
+          cameraStatus.textContent = "Error detecting face: " + error.message;
+          console.error("Face detection error:", error);
+        }
+      });
+    </script>
+  </body>
+</html>
+

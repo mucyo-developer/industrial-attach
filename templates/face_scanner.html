@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Face Recognition Studio</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f8f9fa;
+            color: #1d1d1f;
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 60px;
+        }
+
+        h1 {
+            font-size: 3rem;
+            font-weight: 700;
+            color: #1d1d1f;
+            margin-bottom: 16px;
+            letter-spacing: -0.5px;
+        }
+
+        .subtitle {
+            font-size: 1.25rem;
+            color: #86868b;
+            font-weight: 400;
+        }
+
+        .studio-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 40px;
+            margin-bottom: 60px;
+        }
+
+        .studio-card {
+            background: #ffffff;
+            border-radius: 24px;
+            padding: 40px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            border: 1px solid rgba(0, 0, 0, 0.06);
+            transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+
+        .studio-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 32px;
+        }
+
+        .card-icon {
+            width: 56px;
+            height: 56px;
+            background: linear-gradient(135deg, #007AFF, #5856D6);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            color: white;
+            margin-right: 20px;
+        }
+
+        .card-title {
+            font-size: 1.75rem;
+            font-weight: 600;
+            color: #1d1d1f;
+        }
+
+        .upload-zone {
+            border: 2px dashed #d2d2d7;
+            border-radius: 16px;
+            padding: 60px 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #f8f9fa;
+            margin-bottom: 24px;
+            position: relative;
+        }
+
+        .upload-zone:hover {
+            border-color: #007AFF;
+            background: #f0f8ff;
+        }
+
+        .upload-zone.dragover {
+            border-color: #5856D6;
+            background: #f0f0ff;
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 3.5rem;
+            margin-bottom: 16px;
+            color: #86868b;
+            transition: color 0.3s ease;
+        }
+
+        .upload-zone:hover .upload-icon {
+            color: #007AFF;
+        }
+
+        .camera-container {
+            width: 100%;
+            height: 320px;
+            background: #000;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 24px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .camera-feed {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .camera-placeholder {
+            text-align: center;
+            color: #86868b;
+        }
+
+        .camera-placeholder i {
+            font-size: 3rem;
+            margin-bottom: 12px;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 14px 28px;
+            border: none;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: #007AFF;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #0056CC;
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: #5856D6;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #4640B8;
+            transform: translateY(-1px);
+        }
+
+        .btn-danger {
+            background: #FF3B30;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #D70015;
+            transform: translateY(-1px);
+        }
+
+        .results-container {
+            background: #f8f9fa;
+            border-radius: 16px;
+            padding: 32px;
+            margin-top: 24px;
+            min-height: 120px;
+            border: 1px solid #e5e5e7;
+        }
+
+        .face-detection-result {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 16px;
+            border-left: 4px solid #007AFF;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+        }
+
+        .result-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .result-icon {
+            width: 32px;
+            height: 32px;
+            background: #007AFF;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            margin-right: 12px;
+            font-size: 0.9rem;
+        }
+
+        .result-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: #1d1d1f;
+        }
+
+        .result-details {
+            color: #86868b;
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        .comparison-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+
+        .comparison-box {
+            background: #f8f9fa;
+            border-radius: 16px;
+            padding: 32px;
+            text-align: center;
+            border: 2px dashed #d2d2d7;
+            transition: all 0.3s ease;
+        }
+
+        .comparison-box:hover {
+            border-color: #007AFF;
+            background: #f0f8ff;
+        }
+
+        .match-result {
+            background: white;
+            border-radius: 16px;
+            padding: 32px;
+            text-align: center;
+            margin-top: 24px;
+            border: 2px solid;
+        }
+
+        .match-result.match {
+            border-color: #34C759;
+            background: linear-gradient(135deg, #f0fff4, #e6ffed);
+        }
+
+        .match-result.no-match {
+            border-color: #FF3B30;
+            background: linear-gradient(135deg, #fff5f5, #ffe0e0);
+        }
+
+        .match-icon {
+            font-size: 3rem;
+            margin-bottom: 16px;
+        }
+
+        .match-result.match .match-icon {
+            color: #34C759;
+        }
+
+        .match-result.no-match .match-icon {
+            color: #FF3B30;
+        }
+
+        .match-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .match-result.match .match-title {
+            color: #1d7324;
+        }
+
+        .match-result.no-match .match-title {
+            color: #d70015;
+        }
+
+        .match-subtitle {
+            color: #86868b;
+            font-size: 1rem;
+        }
+
+        .loading-state {
+            text-align: center;
+            padding: 40px;
+            color: #86868b;
+        }
+
+        .loading-spinner {
+            width: 32px;
+            height: 32px;
+            border: 3px solid #e5e5e7;
+            border-top: 3px solid #007AFF;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 16px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #86868b;
+        }
+
+        .empty-state i {
+            font-size: 4rem;
+            margin-bottom: 16px;
+            opacity: 0.6;
+        }
+
+        .empty-state h3 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #1d1d1f;
+        }
+
+        .empty-state p {
+            font-size: 1rem;
+            color: #86868b;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            border: 1px solid #e5e5e7;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #007AFF;
+            margin-bottom: 4px;
+        }
+
+        .stat-label {
+            font-size: 0.875rem;
+            color: #86868b;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 16px 24px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+            border-left: 4px solid #007AFF;
+            z-index: 1000;
+            animation: slideIn 0.3s ease-out;
+            max-width: 400px;
+        }
+
+        .notification.error {
+            border-left-color: #FF3B30;
+        }
+
+        .notification.success {
+            border-left-color: #34C759;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .studio-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .comparison-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            h1 {
+                font-size: 2.5rem;
+            }
+            
+            .container {
+                padding: 20px 16px;
+            }
+            
+            .studio-card {
+                padding: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Face Recognition Studio</h1>
+            <p class="subtitle">Professional facial analysis and identification platform</p>
+        </header>
+
+        <div class="studio-grid">
+            <!-- Face Detection Card -->
+            <div class="studio-card">
+                <div class="card-header">
+                    <div class="card-icon">
+                        <i class="fas fa-search"></i>
+                    </div>
+                    <div class="card-title">Face Detection</div>
+                </div>
+                
+                <div class="upload-zone" id="faceUploadArea">
+                    <i class="fas fa-cloud-upload-alt upload-icon"></i>
+                    <h3>Upload Image</h3>
+                    <p>Drag and drop or click to browse</p>
+                    <p style="font-size: 0.875rem; color: #86868b; margin-top: 8px;">
+                        Supports JPG, PNG, WebP up to 10MB
+                    </p>
+                    <input type="file" id="faceInput" accept="image/*" style="display: none;">
+                </div>
+
+                <div class="btn-group">
+                    <button class="btn btn-primary" onclick="detectFaces()">
+                        <i class="fas fa-radar"></i> Analyze Faces
+                    </button>
+                </div>
+
+                <div class="results-container" id="faceResults">
+                    <div class="empty-state">
+                        <i class="fas fa-image"></i>
+                        <h3>No Image Selected</h3>
+                        <p>Upload an image to begin face detection</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live Camera Card -->
+            <div class="studio-card">
+                <div class="card-header">
+                    <div class="card-icon">
+                        <i class="fas fa-video"></i>
+                    </div>
+                    <div class="card-title">Live Camera</div>
+                </div>
+                
+                <div class="camera-container" id="cameraArea">
+                    <div class="camera-placeholder">
+                        <i class="fas fa-camera"></i>
+                        <p>Camera preview will appear here</p>
+                    </div>
+                    <video id="cameraFeed" class="camera-feed" style="display: none;"></video>
+                </div>
+
+                <div class="btn-group">
+                    <button class="btn btn-primary" id="startCameraBtn" onclick="startCamera()">
+                        <i class="fas fa-play"></i> Start Camera
+                    </button>
+                    <button class="btn btn-secondary" id="captureBtn" onclick="captureFace()" style="display: none;">
+                        <i class="fas fa-camera"></i> Capture
+                    </button>
+                    <button class="btn btn-danger" id="stopCameraBtn" onclick="stopCamera()" style="display: none;">
+                        <i class="fas fa-stop"></i> Stop
+                    </button>
+                </div>
+
+                <div class="results-container" id="cameraResults">
+                    <div class="empty-state">
+                        <i class="fas fa-video"></i>
+                        <h3>Camera Inactive</h3>
+                        <p>Start camera for live face detection</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Face Comparison Section -->
+        <div class="studio-card">
+            <div class="card-header">
+                <div class="card-icon">
+                    <i class="fas fa-balance-scale"></i>
+                </div>
+                <div class="card-title">Face Comparison</div>
+            </div>
+            
+            <div class="comparison-grid">
+                <div class="comparison-box">
+                    <i class="fas fa-user upload-icon"></i>
+                    <h3>Person 1</h3>
+                    <p>Upload first photo</p>
+                    <input type="file" id="compare1Input" accept="image/*" style="display: none;">
+                </div>
+                
+                <div class="comparison-box">
+                    <i class="fas fa-user upload-icon"></i>
+                    <h3>Person 2</h3>
+                    <p>Upload second photo</p>
+                    <input type="file" id="compare2Input" accept="image/*" style="display: none;">
+                </div>
+            </div>
+
+            <div class="btn-group">
+                <button class="btn btn-primary" onclick="compareFaces()">
+                    <i class="fas fa-balance-scale"></i> Compare Faces
+                </button>
+            </div>
+
+            <div class="results-container" id="comparisonResults">
+                <div class="empty-state">
+                    <i class="fas fa-balance-scale"></i>
+                    <h3>Ready to Compare</h3>
+                    <p>Upload two photos to compare faces</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentFaceImage = null;
+        let cameraStream = null;
+
+        // Setup upload areas
+        document.getElementById('faceUploadArea').addEventListener('click', () => {
+            document.getElementById('faceInput').click();
+        });
+
+        document.querySelectorAll('.comparison-box').forEach((box, index) => {
+            box.addEventListener('click', () => {
+                document.getElementById(`compare${index + 1}Input`).click();
+            });
+        });
+
+        // Handle file uploads
+        document.getElementById('faceInput').addEventListener('change', (e) => {
+            handleFileSelect(e.target.files[0], 'faceUploadArea');
+            currentFaceImage = e.target.files[0];
+        });
+
+        document.getElementById('compare1Input').addEventListener('change', (e) => {
+            handleFileSelect(e.target.files[0], 'compare1Area');
+        });
+
+        document.getElementById('compare2Input').addEventListener('change', (e) => {
+            handleFileSelect(e.target.files[0], 'compare2Area');
+        });
+
+        // Drag and drop
+        ['faceUploadArea', 'compare1Area', 'compare2Area'].forEach(id => {
+            const area = document.getElementById(id);
+            
+            area.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                area.classList.add('dragover');
+            });
+            
+            area.addEventListener('dragleave', () => {
+                area.classList.remove('dragover');
+            });
+            
+            area.addEventListener('drop', (e) => {
+                e.preventDefault();
+                area.classList.remove('dragover');
+                const file = e.dataTransfer.files[0];
+                if (file && file.type.startsWith('image/')) {
+                    handleFileSelect(file, id);
+                    if (id === 'faceUploadArea') currentFaceImage = file;
+                }
+            });
+        });
+
+        function handleFileSelect(file, areaId) {
+            if (file && file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const area = document.getElementById(areaId);
+                    area.innerHTML = `
+                        <img src="${e.target.result}" style="max-width: 100%; max-height: 200px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);">
+                        <h4 style="margin-top: 16px; color: #1d1d1f;">${file.name}</h4>
+                        <p style="font-size: 0.875rem; color: #34C759;">
+                            <i class="fas fa-check-circle"></i> Image loaded successfully
+                        </p>
+                    `;
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        async function detectFaces() {
+            if (!currentFaceImage) {
+                showNotification('Please upload an image first', 'error');
+                return;
+            }
+
+            const resultsDiv = document.getElementById('faceResults');
+            resultsDiv.innerHTML = `
+                <div class="loading-state">
+                    <div class="loading-spinner"></div>
+                    <h3>Analyzing Image...</h3>
+                    <p>Detecting faces in the uploaded image</p>
+                </div>
+            `;
+
+            try {
+                const formData = new FormData();
+                formData.append('image', currentFaceImage);
+
+                const response = await fetch(`${window.location.origin}/api/detect_face`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    displayFaceResults(data.faces);
+                } else {
+                    resultsDiv.innerHTML = `
+                        <div class="empty-state">
+                            <i class="fas fa-exclamation-triangle" style="color: #FF3B30;"></i>
+                            <h3>Detection Failed</h3>
+                            <p>${data.error}</p>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                resultsDiv.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-exclamation-triangle" style="color: #FF3B30;"></i>
+                        <h3>Connection Error</h3>
+                        <p>${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+
+        function displayFaceResults(faces) {
+            const resultsDiv = document.getElementById('faceResults');
+            
+            if (faces.length === 0) {
+                resultsDiv.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-user-slash"></i>
+                        <h3>No Faces Detected</h3>
+                        <p>No faces were found in the uploaded image</p>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = `
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value">${faces.length}</div>
+                        <div class="stat-label">Faces Found</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${Math.round(faces.reduce((sum, face) => sum + face.size[0] * face.size[1], 0) / faces.length)}</div>
+                        <div class="stat-label">Avg Size</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${faces[0].detection_method || 'AI'}</div>
+                        <div class="stat-label">Method</div>
+                    </div>
+                </div>
+            `;
+            
+            faces.forEach((face, index) => {
+                const location = face.location;
+                html += `
+                    <div class="face-detection-result">
+                        <div class="result-header">
+                            <div class="result-icon">
+                                <i class="fas fa-user"></i>
+                            </div>
+                            <div class="result-title">Face ${index + 1}</div>
+                        </div>
+                        <div class="result-details">
+                            <strong>Position:</strong> X:${location.left}, Y:${location.top}<br>
+                            <strong>Dimensions:</strong> ${face.size[1]} × ${face.size[0]} pixels<br>
+                            <strong>Detection:</strong> ${face.detection_method || 'Advanced AI Detection'}
+                        </div>
+                    </div>
+                `;
+            });
+
+            resultsDiv.innerHTML = html;
+        }
+
+        async function startCamera() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { 
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 }
+                    } 
+                });
+                cameraStream = stream;
+                
+                const video = document.getElementById('cameraFeed');
+                const placeholder = document.querySelector('.camera-placeholder');
+                
+                video.srcObject = stream;
+                video.style.display = 'block';
+                placeholder.style.display = 'none';
+                
+                document.getElementById('startCameraBtn').style.display = 'none';
+                document.getElementById('captureBtn').style.display = 'inline-flex';
+                document.getElementById('stopCameraBtn').style.display = 'inline-flex';
+                
+                showNotification('Camera started successfully', 'success');
+                
+            } catch (error) {
+                showNotification('Camera access denied or not available', 'error');
+            }
+        }
+
+        function stopCamera() {
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(track => track.stop());
+                cameraStream = null;
+            }
+            
+            const video = document.getElementById('cameraFeed');
+            const placeholder = document.querySelector('.camera-placeholder');
+            
+            video.style.display = 'none';
+            placeholder.style.display = 'block';
+            
+            document.getElementById('startCameraBtn').style.display = 'inline-flex';
+            document.getElementById('captureBtn').style.display = 'none';
+            document.getElementById('stopCameraBtn').style.display = 'none';
+            
+            showNotification('Camera stopped', 'success');
+        }
+
+        async function captureFace() {
+            const video = document.getElementById('cameraFeed');
+            const canvas = document.createElement('canvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0);
+            
+            canvas.toBlob(async (blob) => {
+                const formData = new FormData();
+                formData.append('image', blob, 'camera_capture.jpg');
+
+                const resultsDiv = document.getElementById('cameraResults');
+                resultsDiv.innerHTML = `
+                    <div class="loading-state">
+                        <div class="loading-spinner"></div>
+                        <h3>Processing...</h3>
+                        <p>Analyzing captured frame</p>
+                    </div>
+                `;
+
+                try {
+                    const response = await fetch('/api/detect_face', {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    const data = await response.json();
+
+                    if (data.success) {
+                        displayCameraResults(data.faces);
+                    } else {
+                        resultsDiv.innerHTML = `
+                            <div class="empty-state">
+                                <i class="fas fa-exclamation-triangle" style="color: #FF3B30;"></i>
+                                <h3>Capture Failed</h3>
+                                <p>${data.error}</p>
+                            </div>
+                        `;
+                    }
+                } catch (error) {
+                    resultsDiv.innerHTML = `
+                        <div class="empty-state">
+                            <i class="fas fa-exclamation-triangle" style="color: #FF3B30;"></i>
+                            <h3>Processing Error</h3>
+                            <p>${error.message}</p>
+                        </div>
+                    `;
+                }
+            });
+        }
+
+        function displayCameraResults(faces) {
+            const resultsDiv = document.getElementById('cameraResults');
+            
+            if (faces.length === 0) {
+                resultsDiv.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-user-slash"></i>
+                        <h3>No Face Detected</h3>
+                        <p>No face was detected in the camera frame</p>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = `
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value">${faces.length}</div>
+                        <div class="stat-label">Faces</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">Live</div>
+                        <div class="stat-label">Source</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${faces[0].detection_method || 'Real-time'}</div>
+                        <div class="stat-label">Detection</div>
+                    </div>
+                </div>
+            `;
+            
+            faces.forEach((face, index) => {
+                const location = face.location;
+                html += `
+                    <div class="face-detection-result">
+                        <div class="result-header">
+                            <div class="result-icon">
+                                <i class="fas fa-camera"></i>
+                            </div>
+                            <div class="result-title">Live Face Detection</div>
+                        </div>
+                        <div class="result-details">
+                            <strong>Position:</strong> ${location.left}, ${location.top}<br>
+                            <strong>Size:</strong> ${face.size[1]} × ${face.size[0]} pixels<br>
+                            <strong>Quality:</strong> ${face.detection_method || 'Excellent'}
+                        </div>
+                    </div>
+                `;
+            });
+
+            resultsDiv.innerHTML = html;
+            showNotification('Face detected successfully', 'success');
+        }
+
+        async function compareFaces() {
+            const file1 = document.getElementById('compare1Input').files[0];
+            const file2 = document.getElementById('compare2Input').files[0];
+
+            if (!file1 || !file2) {
+                showNotification('Please upload both photos for comparison', 'error');
+                return;
+            }
+
+            const resultsDiv = document.getElementById('comparisonResults');
+            resultsDiv.innerHTML = `
+                <div class="loading-state">
+                    <div class="loading-spinner"></div>
+                    <h3>Comparing Faces...</h3>
+                    <p>Analyzing facial features and similarities</p>
+                </div>
+            `;
+
+            try {
+                const formData = new FormData();
+                formData.append('photo1', file1);
+                formData.append('photo2', file2);
+                formData.append('message', 'Compare these faces');
+
+                const response = await fetch(`${window.location.origin}/api/compare_faces`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    displayComparisonResults(data);
+                } else {
+                    resultsDiv.innerHTML = `
+                        <div class="empty-state">
+                            <i class="fas fa-exclamation-triangle" style="color: #FF3B30;"></i>
+                            <h3>Comparison Failed</h3>
+                            <p>${data.error}</p>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                resultsDiv.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-exclamation-triangle" style="color: #FF3B30;"></i>
+                        <h3>Connection Error</h3>
+                        <p>${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+
+        function displayComparisonResults(data) {
+            const resultsDiv = document.getElementById('comparisonResults');
+            
+            const isMatch = data.same_person;
+            const confidence = data.confidence || 'Medium';
+            
+            resultsDiv.innerHTML = `
+                <div class="match-result ${isMatch ? 'match' : 'no-match'}">
+                    <i class="fas fa-${isMatch ? 'check-circle' : 'times-circle'} match-icon"></i>
+                    <div class="match-title">${isMatch ? 'Same Person' : 'Different People'}</div>
+                    <div class="match-subtitle">Confidence: ${confidence}</div>
+                </div>
+                <div style="margin-top: 24px; padding: 24px; background: white; border-radius: 12px; border-left: 4px solid #007AFF;">
+                    <h4 style="margin-bottom: 8px; color: #1d1d1f;">
+                        <i class="fas fa-brain" style="color: #007AFF;"></i> AI Analysis
+                    </h4>
+                    <p style="color: #86868b; line-height: 1.6;">
+                        ${data.reply || 'Face comparison completed successfully.'}
+                    </p>
+                </div>
+            `;
+            
+            showNotification(`Comparison completed: ${isMatch ? 'Match found' : 'No match'}`, isMatch ? 'success' : 'error');
+        }
+
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.innerHTML = `
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <i class="fas fa-${type === 'error' ? 'exclamation-triangle' : type === 'success' ? 'check-circle' : 'info-circle'}" 
+                       style="color: ${type === 'error' ? '#FF3B30' : type === 'success' ? '#34C759' : '#007AFF'};"></i>
+                    <span style="color: #1d1d1f; font-weight: 500;">${message}</span>
+                </div>
+            `;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.style.animation = 'slideIn 0.3s ease-out reverse';
+                setTimeout(() => notification.remove(), 300);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>

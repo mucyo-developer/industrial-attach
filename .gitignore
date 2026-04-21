@@ -1,0 +1,5 @@
+# .gitignore
+chat/
+__pycache__/
+*.pyc
+.env
